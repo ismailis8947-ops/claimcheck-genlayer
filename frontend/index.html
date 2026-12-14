@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ClaimCheck — on-chain claim verification on GenLayer</title>
+<style>
+  :root { color-scheme: dark; --bg:#0b0f17; --card:#141b29; --line:#26324a; --text:#e8edf6; --muted:#9aa8bf; --accent:#6ee7a8; --bad:#f28b82; --warn:#fbbf24; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; background:var(--bg); color:var(--text); }
+  main { max-width: 860px; margin: 0 auto; padding: 40px 20px 64px; }
+  h1 { font-size: 2.2rem; margin: 0 0 8px; }
+  .sub { color: var(--muted); margin: 0 0 28px; line-height: 1.55; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; margin-bottom: 16px; }
+  label { display:block; font-size:.85rem; color:var(--muted); margin: 12px 0 6px; }
+  input { width:100%; padding:11px 12px; border-radius:9px; border:1px solid var(--line); background:#0d1320; color:var(--text); font-size:1rem; }
+  button { margin-top:16px; padding:11px 18px; border:0; border-radius:9px; background:var(--accent); color:#06281a; font-weight:700; cursor:pointer; }
+  button:disabled { opacity:.55; cursor:wait; }
+  .claim { font-size:1.08rem; font-weight:650; margin:0 0 6px; }
+  .meta { color:var(--muted); font-size:.9rem; word-break:break-all; }
+  .meta a { color:#8ab4f8; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:999px; font-size:.8rem; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+  .supported { background:#123524; color:var(--accent); }
+  .refuted { background:#3a1d1a; color:var(--bad); }
+  .unverifiable, .pending { background:#38300f; color:var(--warn); }
+  .rationale { color:var(--muted); line-height:1.55; margin:10px 0 0; }
+  #status { color:var(--muted); min-height:1.4em; }
+  code { background:#0d1320; padding:2px 6px; border-radius:6px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>ClaimCheck</h1>
+  <p class="sub">A public claim-verification registry on <strong>GenLayer Studio</strong>.
+  Register a factual claim with a source URL; GenLayer validators fetch the source and an LLM
+  judges it under consensus. The verdict — <em>supported</em>, <em>refuted</em> or
+  <em>unverifiable</em> — is stored on-chain with confidence and rationale.</p>
+
+  <section class="card">
+    <h2 style="margin-top:0">Check a claim</h2>
+    <label for="claim">Claim</label>
+    <input id="claim" maxlength="500" placeholder="e.g. Python was first released in 1991.">
+    <label for="source">Source URL (https)</label>
+    <input id="source" placeholder="https://en.wikipedia.org/wiki/Python_(programming_language)">
+    <button id="submit">Connect wallet &amp; submit</button>
+    <p id="status"></p>
+    <p class="meta">Contract: <code id="addr"></code> · Network: GenLayer Studio (chain 61999) · Writes need a wallet with test GEN.</p>
+  </section>
+
+  <h2>Registry</h2>
+  <div id="claims"><p class="meta">Loading on-chain claims…</p></div>
+</main>
+
+<script type="module">
+import { createClient, TransactionStatus } from "https://esm.sh/genlayer-js@2.2.1";
+import { studionet } from "https://esm.sh/genlayer-js@2.2.1/chains";
+
+const CONTRACT = "0x20594eF6c8c49D5e19034B58Cf50EC34A97CEC49";
+document.getElementById("addr").textContent = CONTRACT;
+const readClient = createClient({ chain: studionet });
+const statusEl = document.getElementById("status");
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+async function loadClaims() {
+  const box = document.getElementById("claims");
+  try {
+    const count = Number(await readClient.readContract({
+      address: CONTRACT, functionName: "get_claim_count", args: [],
+    }));
+    if (!count) { box.innerHTML = '<p class="meta">No claims yet.</p>'; return; }
+    const cards = [];
+    for (let id = count; id >= 1; id--) {
+      const raw = await readClient.readContract({
+        address: CONTRACT, functionName: "get_claim", args: [id],
+      });
+      const c = typeof raw === "string" ? JSON.parse(raw) : raw;
+      const badge = c.status === "verified" ? c.verdict : "pending";
+      cards.push(`<article class="card">
+        <p class="claim">#${c.id} ${esc(c.claim)}</p>
+        <span class="badge ${esc(badge)}">${esc(badge)}${c.status === "verified" ? " · " + c.confidence + "%" : ""}</span>
+        <p class="meta" style="margin-top:10px">Source: <a href="${esc(c.source_url)}" target="_blank" rel="noopener">${esc(c.source_url)}</a><br>
+        Submitter: <code>${esc(c.submitter)}</code></p>
+        ${c.rationale ? `<p class="rationale">${esc(c.rationale)}</p>` : ""}
+      </article>`);
+    }
+    box.innerHTML = cards.join("");
+  } catch (e) {
+    box.innerHTML = `<p class="meta">Could not read the registry: ${esc(e.message || e)}</p>`;
+  }
+}
+
+document.getElementById("submit").addEventListener("click", async (ev) => {
+  const claim = document.getElementById("claim").value.trim();
+  const source = document.getElementById("source").value.trim();
+  if (!claim || !source.startsWith("https://")) {
+    statusEl.textContent = "Enter a claim and an https source URL.";
+    return;
+  }
+  if (!window.ethereum) {
+    statusEl.textContent = "No injected wallet found. Install MetaMask (or use the CLI in scripts/) to submit.";
+    return;
+  }
+  ev.target.disabled = true;
+  try {
+    const [account] = await window.ethereum.request({ method: "eth_requestAccounts" });
+    const client = createClient({ chain: studionet, account, provider: window.ethereum });
+    statusEl.textContent = "Submitting claim… confirm in your wallet.";
+    let hash = await client.writeContract({
+      address: CONTRACT, functionName: "submit_claim", args: [claim, source], value: 0n,
+    });
+    await client.waitForTransactionReceipt({ hash, status: TransactionStatus.ACCEPTED, retries: 90, interval: 3000 });
+    const count = Number(await readClient.readContract({
+      address: CONTRACT, functionName: "get_claim_count", args: [],
+    }));
+    statusEl.textContent = `Claim #${count} registered. Validators are verifying it against the source…`;
+    hash = await client.writeContract({
+      address: CONTRACT, functionName: "verify_claim", args: [count], value: 0n,
+    });
+    await client.waitForTransactionReceipt({ hash, status: TransactionStatus.ACCEPTED, retries: 120, interval: 3000 });
+    statusEl.textContent = "Verdict stored on-chain.";
+    await loadClaims();
+  } catch (e) {
+    statusEl.textContent = "Failed: " + (e.message || e);
+  } finally {
+    ev.target.disabled = false;
+  }
+});
+
+loadClaims();
+</script>
+</body>
+</html>
