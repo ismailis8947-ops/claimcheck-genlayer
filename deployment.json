@@ -1,0 +1,43 @@
+{
+  "network": "GenLayer Studio (studionet, chain 61999)",
+  "contract_address": "0x20594eF6c8c49D5e19034B58Cf50EC34A97CEC49",
+  "deploy_tx": "0x63c0f1db91dfe2028dbeb377b361134886b2b2b6c2c25db1fa1b730cb3cdf257",
+  "deploy_explorer": "https://explorer-studio.genlayer.com/tx/0x63c0f1db91dfe2028dbeb377b361134886b2b2b6c2c25db1fa1b730cb3cdf257",
+  "deployer": "0xd81D012EE8E1C79d2737A53405b749B84a3BA1d9",
+  "transactions": {
+    "submit_claim_1": "0x9a0c6563fee2a4ec072db0a1fc2e457656801e6d3318c36086db9d0092075ce2",
+    "verify_claim_1": "0xd504b5387504bf27235dedb9db8963bca7eee28d7697db4e6efc02da42de066f",
+    "submit_claim_2": "0x0918ad5077bb9be955e7e60c57d358003b988b966a7d1aba377b88fd226dd4c5",
+    "verify_claim_2": "0xf0c33d3a4ce7a07944cd6444a360408df273214de46ca594b6ef998e5308f4b2"
+  },
+  "claims": [
+    {
+      "id": 1,
+      "submitter": "0xd81D012EE8E1C79d2737A53405b749B84a3BA1d9",
+      "claim": "Python was first released in 1991.",
+      "source_url": "https://en.wikipedia.org/wiki/Python_(programming_language)",
+      "status": "verified",
+      "verdict": "supported",
+      "confidence": 100,
+      "rationale": "The source text's categories include 'Programming languages created in 1991', which supports the claim that Python was first released in 1991.",
+      "verifications": 1
+    },
+    {
+      "id": 2,
+      "submitter": "0xd81D012EE8E1C79d2737A53405b749B84a3BA1d9",
+      "claim": "example.org is a commercial shopping website.",
+      "source_url": "https://example.org",
+      "status": "verified",
+      "verdict": "refuted",
+      "confidence": 95,
+      "rationale": "The source HTML shows title 'Example Domain' and states 'This domain is for use in documentation examples without needing permission. This is not a service', directly contradicting any commercial or shopping purpose.",
+      "verifications": 1
+    }
+  ],
+  "explorer_links": {
+    "submit_claim_1": "https://explorer-studio.genlayer.com/tx/0x9a0c6563fee2a4ec072db0a1fc2e457656801e6d3318c36086db9d0092075ce2",
+    "verify_claim_1": "https://explorer-studio.genlayer.com/tx/0xd504b5387504bf27235dedb9db8963bca7eee28d7697db4e6efc02da42de066f",
+    "submit_claim_2": "https://explorer-studio.genlayer.com/tx/0x0918ad5077bb9be955e7e60c57d358003b988b966a7d1aba377b88fd226dd4c5",
+    "verify_claim_2": "https://explorer-studio.genlayer.com/tx/0xf0c33d3a4ce7a07944cd6444a360408df273214de46ca594b6ef998e5308f4b2"
+  }
+}
